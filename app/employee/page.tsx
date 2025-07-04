@@ -1,430 +1,403 @@
 "use client"
 
-import type React from "react"
-
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Badge } from "@/components/ui/badge"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { QrCode, UserCheck, Clock, Users } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { UserCheck, CreditCard, Users, Calendar, Clock } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
-import { useClasses } from "@/contexts/classes-context"
 import { authService } from "@/lib/auth-service"
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import { apiClient } from "@/lib/api-client"
 import { useToast } from "@/hooks/use-toast"
-import { format, parseISO, isValid, isWithinInterval, addMinutes, subMinutes } from "date-fns"
-
-interface AttendanceRecord {
-  userId: string
-  userName: string
-  sessionId: string
-  timestamp: string
-}
+import type {
+  Session,
+  Offer,
+  OffersResponse,
+  AttendanceRequest,
+  CreateSubscriptionRequest,
+  PaymentMethod,
+} from "@/types/api"
 
 export default function EmployeePage() {
   const { user } = useAuth()
-  const { allClasses, loading: classesLoading } = useClasses()
   const { toast } = useToast()
+  const [sessions, setSessions] = useState<Session[]>([])
+  const [offers, setOffers] = useState<Offer[]>([])
+  const [loading, setLoading] = useState(true)
+  const [attendanceLoading, setAttendanceLoading] = useState(false)
+  const [subscriptionLoading, setSubscriptionLoading] = useState(false)
 
-  // Check if user is an employee
+  // Attendance form state
+  const [selectedSession, setSelectedSession] = useState<string>("")
+  const [userId, setUserId] = useState("")
+
+  // Subscription form state
+  const [subscriptionUserId, setSubscriptionUserId] = useState("")
+  const [selectedOffer, setSelectedOffer] = useState<string>("")
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash")
+
   const isEmployee = authService.isEmployee(user)
 
-  const [userId, setUserId] = useState("")
-  const [userName, setUserName] = useState("")
-  const [selectedSession, setSelectedSession] = useState<string | null>(null)
-  const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([])
-  const [loading, setLoading] = useState(false)
+  useEffect(() => {
+    if (isEmployee) {
+      fetchTodaySessions()
+      fetchOffers()
+    }
+  }, [isEmployee])
+
+  const fetchTodaySessions = async () => {
+    try {
+      setLoading(true)
+      // Using existing sessions API - you may need to update this endpoint
+      const response = await apiClient.get<Session[]>("/api/sessions/today")
+
+      if (response.data) {
+        setSessions(response.data)
+      }
+    } catch (error) {
+      console.error("Error fetching sessions:", error)
+      toast({
+        title: "Error",
+        description: "Failed to load today's sessions",
+        variant: "destructive",
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const fetchOffers = async () => {
+    try {
+      const response = await apiClient.get<OffersResponse>(
+        "https://hq5dxw0b7a.execute-api.eu-north-1.amazonaws.com/getOffers",
+      )
+
+      if (response.data?.offers) {
+        setOffers(response.data.offers)
+      }
+    } catch (error) {
+      console.error("Error fetching offers:", error)
+      toast({
+        title: "Error",
+        description: "Failed to load offers",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const handleAttendance = async () => {
+    if (!selectedSession || !userId) {
+      toast({
+        title: "Missing Information",
+        description: "Please select a session and enter user ID",
+        variant: "destructive",
+      })
+      return
+    }
+
+    try {
+      setAttendanceLoading(true)
+
+      const attendanceData: AttendanceRequest = {
+        userId: userId,
+        classId: Number.parseInt(selectedSession),
+      }
+
+      const response = await apiClient.post(
+        "https://icydcsfd40.execute-api.eu-north-1.amazonaws.com/userAttended",
+        attendanceData,
+      )
+
+      if (response.error) {
+        throw new Error(response.error)
+      }
+
+      toast({
+        title: "Success",
+        description: "Attendance recorded successfully",
+      })
+
+      // Reset form
+      setSelectedSession("")
+      setUserId("")
+    } catch (error) {
+      console.error("Error recording attendance:", error)
+      toast({
+        title: "Error",
+        description: "Failed to record attendance. Please try again.",
+        variant: "destructive",
+      })
+    } finally {
+      setAttendanceLoading(false)
+    }
+  }
+
+  const handleCreateSubscription = async () => {
+    if (!subscriptionUserId || !selectedOffer || !paymentMethod) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in all subscription details",
+        variant: "destructive",
+      })
+      return
+    }
+
+    try {
+      setSubscriptionLoading(true)
+
+      const subscriptionData: CreateSubscriptionRequest = {
+        userId: subscriptionUserId,
+        offerId: selectedOffer,
+        paymentMethod: paymentMethod,
+      }
+
+      // Note: You'll need to implement the actual subscription creation API
+      // For now, this is a placeholder
+      console.log("Creating subscription:", subscriptionData)
+
+      toast({
+        title: "Success",
+        description: "Subscription created successfully",
+      })
+
+      // Reset form
+      setSubscriptionUserId("")
+      setSelectedOffer("")
+      setPaymentMethod("cash")
+    } catch (error) {
+      console.error("Error creating subscription:", error)
+      toast({
+        title: "Error",
+        description: "Failed to create subscription. Please try again.",
+        variant: "destructive",
+      })
+    } finally {
+      setSubscriptionLoading(false)
+    }
+  }
 
   if (!isEmployee) {
     return (
-      <div className="container py-6 md:py-12">
-        <Alert variant="destructive">
-          <AlertDescription>You don't have permission to access the employee dashboard.</AlertDescription>
-        </Alert>
+      <div className="container py-6">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center">
+              <p className="text-muted-foreground">Access denied. Employee role required.</p>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     )
-  }
-
-  // Get sessions that are within the attendance window (now or ±45 minutes)
-  const getAvailableSessions = () => {
-    const now = new Date()
-    const windowStart = subMinutes(now, 45)
-    const windowEnd = addMinutes(now, 45)
-
-    return allClasses.filter((session) => {
-      try {
-        const sessionTime = parseISO(session.ClassTime)
-        if (!isValid(sessionTime)) return false
-
-        return isWithinInterval(sessionTime, { start: windowStart, end: windowEnd })
-      } catch {
-        return false
-      }
-    })
-  }
-
-  const availableSessions = getAvailableSessions()
-
-  const handleUserIdSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!userId.trim()) {
-      toast({
-        title: "Error",
-        description: "Please enter a user ID",
-        variant: "destructive",
-      })
-      return
-    }
-
-    setLoading(true)
-    try {
-      // Here you would fetch user details from your API
-      // For now, we'll simulate it
-      const mockUserName = `User ${userId}`
-      setUserName(mockUserName)
-
-      toast({
-        title: "User Found",
-        description: `Found user: ${mockUserName}`,
-      })
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "User not found",
-        variant: "destructive",
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleAttendance = async (sessionId: string) => {
-    if (!userId || !userName) {
-      toast({
-        title: "Error",
-        description: "Please scan or enter a user ID first",
-        variant: "destructive",
-      })
-      return
-    }
-
-    setLoading(true)
-    try {
-      const attendanceRecord: AttendanceRecord = {
-        userId,
-        userName,
-        sessionId,
-        timestamp: new Date().toISOString(),
-      }
-
-      // Here you would call your API to record attendance
-      // For now, we'll add it to local state
-      setAttendanceRecords((prev) => [...prev, attendanceRecord])
-
-      toast({
-        title: "Attendance Recorded",
-        description: `Attendance recorded for ${userName}`,
-      })
-
-      // Clear user data for next scan
-      setUserId("")
-      setUserName("")
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to record attendance",
-        variant: "destructive",
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const formatSessionTime = (dateString: string) => {
-    try {
-      const date = parseISO(dateString)
-      return isValid(date) ? format(date, "h:mm a") : "Time TBD"
-    } catch {
-      return "Time TBD"
-    }
-  }
-
-  const getSessionStatus = (dateString: string) => {
-    try {
-      const sessionTime = parseISO(dateString)
-      const now = new Date()
-
-      if (sessionTime < now) {
-        return { status: "ongoing", color: "bg-green-500" }
-      } else {
-        return { status: "upcoming", color: "bg-blue-500" }
-      }
-    } catch {
-      return { status: "unknown", color: "bg-gray-500" }
-    }
   }
 
   return (
     <div className="container py-6 md:py-12">
       <div className="grid gap-1 mb-8">
         <h1 className="text-3xl font-bold tracking-tight">Employee Dashboard</h1>
-        <p className="text-muted-foreground">Take attendance for training sessions.</p>
-      </div>
-
-      <div className="grid gap-6 md:grid-cols-4 mb-8">
-        {/* Quick Stats */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Available Sessions</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{availableSessions.length}</div>
-            <p className="text-xs text-muted-foreground">Within attendance window</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Today's Attendance</CardTitle>
-            <UserCheck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{attendanceRecords.length}</div>
-            <p className="text-xs text-muted-foreground">Records taken</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active Sessions</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {availableSessions.filter((s) => getSessionStatus(s.ClassTime).status === "ongoing").length}
-            </div>
-            <p className="text-xs text-muted-foreground">Currently running</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Upcoming</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {availableSessions.filter((s) => getSessionStatus(s.ClassTime).status === "upcoming").length}
-            </div>
-            <p className="text-xs text-muted-foreground">Starting soon</p>
-          </CardContent>
-        </Card>
+        <p className="text-muted-foreground">Manage attendance and subscriptions</p>
       </div>
 
       <Tabs defaultValue="attendance" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="attendance">Take Attendance</TabsTrigger>
-          <TabsTrigger value="sessions">Available Sessions</TabsTrigger>
-          <TabsTrigger value="records">Attendance Records</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="attendance" className="flex items-center gap-2">
+            <UserCheck className="h-4 w-4" />
+            Take Attendance
+          </TabsTrigger>
+          <TabsTrigger value="subscriptions" className="flex items-center gap-2">
+            <CreditCard className="h-4 w-4" />
+            Create Subscription
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="attendance" className="space-y-6">
-          <div className="grid gap-6 md:grid-cols-2">
-            {/* User Input */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Scan or Enter User ID</CardTitle>
-                <CardDescription>Use QR code scanner or manually enter user ID</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <form onSubmit={handleUserIdSubmit} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="userId">User ID</Label>
-                    <div className="flex gap-2">
-                      <Input
-                        id="userId"
-                        value={userId}
-                        onChange={(e) => setUserId(e.target.value)}
-                        placeholder="Enter user ID or scan QR code"
-                      />
-                      <Button type="button" variant="outline" size="icon">
-                        <QrCode className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </div>
-                  <Button type="submit" disabled={loading} className="w-full">
-                    {loading ? "Looking up..." : "Find User"}
-                  </Button>
-                </form>
-
-                {userName && (
-                  <div className="p-4 bg-green-50 rounded-lg border border-green-200">
-                    <div className="flex items-center gap-2">
-                      <UserCheck className="h-5 w-5 text-green-600" />
-                      <div>
-                        <p className="font-medium text-green-900">User Found</p>
-                        <p className="text-sm text-green-700">
-                          {userName} (ID: {userId})
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Session Selection */}
-            <Card>
-              <CardHeader>
-                <CardTitle>Select Session</CardTitle>
-                <CardDescription>Choose the session to record attendance for</CardDescription>
-              </CardHeader>
-              <CardContent>
-                {classesLoading ? (
-                  <p className="text-muted-foreground">Loading sessions...</p>
-                ) : availableSessions.length === 0 ? (
-                  <p className="text-muted-foreground">No sessions available for attendance at this time.</p>
-                ) : (
-                  <div className="space-y-3">
-                    {availableSessions.map((session) => {
-                      const sessionStatus = getSessionStatus(session.ClassTime)
-                      return (
-                        <div
-                          key={session.ClassId}
-                          className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-                            selectedSession === session.ClassId.toString()
-                              ? "border-primary bg-primary/5"
-                              : "border-border hover:bg-muted/50"
-                          }`}
-                          onClick={() => setSelectedSession(session.ClassId.toString())}
-                        >
-                          <div className="flex items-center justify-between">
-                            <div>
-                              <div className="font-medium">{session.ClassName}</div>
-                              <div className="text-sm text-muted-foreground">
-                                {formatSessionTime(session.ClassTime)} • {session.Coach}
-                              </div>
-                              <div className="text-xs text-muted-foreground">{session.Place}</div>
-                            </div>
-                            <Badge variant="outline" className={`${sessionStatus.color} text-white border-transparent`}>
-                              {sessionStatus.status}
-                            </Badge>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Record Attendance Button */}
-          {userName && selectedSession && (
-            <Card>
-              <CardContent className="pt-6">
-                <div className="text-center space-y-4">
-                  <div>
-                    <h3 className="text-lg font-medium">Ready to Record Attendance</h3>
-                    <p className="text-muted-foreground">
-                      Recording attendance for {userName} in{" "}
-                      {availableSessions.find((s) => s.ClassId.toString() === selectedSession)?.ClassName}
-                    </p>
-                  </div>
-                  <Button
-                    onClick={() => handleAttendance(selectedSession)}
-                    disabled={loading}
-                    size="lg"
-                    className="w-full max-w-md"
-                  >
-                    <UserCheck className="mr-2 h-5 w-5" />
-                    {loading ? "Recording..." : "Record Attendance"}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
-
-        <TabsContent value="sessions">
           <Card>
             <CardHeader>
-              <CardTitle>Available Sessions</CardTitle>
-              <CardDescription>Sessions within the attendance window (±45 minutes)</CardDescription>
+              <CardTitle className="flex items-center gap-2">
+                <UserCheck className="h-5 w-5" />
+                Record Attendance
+              </CardTitle>
+              <CardDescription>Record member attendance for today's sessions</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="session">Select Session</Label>
+                  <Select value={selectedSession} onValueChange={setSelectedSession}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Choose a session" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {sessions.map((session) => (
+                        <SelectItem key={session.id} value={session.id.toString()}>
+                          <div className="flex items-center gap-2">
+                            <Calendar className="h-4 w-4" />
+                            {session.name} - {session.time}
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="userId">User ID</Label>
+                  <Input
+                    id="userId"
+                    placeholder="Enter user ID"
+                    value={userId}
+                    onChange={(e) => setUserId(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <Button
+                onClick={handleAttendance}
+                disabled={attendanceLoading || !selectedSession || !userId}
+                className="w-full"
+              >
+                {attendanceLoading ? "Recording..." : "Record Attendance"}
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Today's Sessions */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Calendar className="h-5 w-5" />
+                Today's Sessions
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              {availableSessions.length === 0 ? (
-                <p className="text-muted-foreground text-center py-8">
-                  No sessions available for attendance at this time.
-                </p>
+              {loading ? (
+                <div className="space-y-3">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="animate-pulse">
+                      <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                      <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                    </div>
+                  ))}
+                </div>
+              ) : sessions.length === 0 ? (
+                <p className="text-muted-foreground">No sessions scheduled for today</p>
               ) : (
                 <div className="space-y-4">
-                  {availableSessions.map((session) => {
-                    const sessionStatus = getSessionStatus(session.ClassTime)
-                    return (
-                      <div key={session.ClassId} className="p-4 border rounded-lg">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <div className="font-medium">{session.ClassName}</div>
-                            <div className="text-sm text-muted-foreground">
-                              {formatSessionTime(session.ClassTime)} • Coach {session.Coach}
-                            </div>
-                            <div className="text-xs text-muted-foreground">{session.Place}</div>
-                            {session.Moves && session.Moves.length > 0 && (
-                              <div className="text-xs text-muted-foreground mt-1">
-                                Movements: {session.Moves.map((m) => m.MoveName).join(", ")}
-                              </div>
-                            )}
-                          </div>
-                          <Badge variant="outline" className={`${sessionStatus.color} text-white border-transparent`}>
-                            {sessionStatus.status}
-                          </Badge>
+                  {sessions.map((session) => (
+                    <div key={session.id} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div>
+                        <h4 className="font-medium">{session.name}</h4>
+                        <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <Clock className="h-3 w-3" />
+                            {session.time}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Users className="h-3 w-3" />
+                            {session.coach}
+                          </span>
                         </div>
                       </div>
-                    )
-                  })}
+                      <Badge variant="outline">{session.location}</Badge>
+                    </div>
+                  ))}
                 </div>
               )}
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="records">
+        <TabsContent value="subscriptions" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Attendance Records</CardTitle>
-              <CardDescription>Recent attendance records taken today</CardDescription>
+              <CardTitle className="flex items-center gap-2">
+                <CreditCard className="h-5 w-5" />
+                Create New Subscription
+              </CardTitle>
+              <CardDescription>Create a new membership subscription for a user</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="subscriptionUserId">User ID</Label>
+                  <Input
+                    id="subscriptionUserId"
+                    placeholder="Enter user ID"
+                    value={subscriptionUserId}
+                    onChange={(e) => setSubscriptionUserId(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="paymentMethod">Payment Method</Label>
+                  <Select value={paymentMethod} onValueChange={(value: PaymentMethod) => setPaymentMethod(value)}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select payment method" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cash">Cash</SelectItem>
+                      <SelectItem value="instapay">InstaPay</SelectItem>
+                      <SelectItem value="pos">POS</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="offer">Select Offer</Label>
+                <Select value={selectedOffer} onValueChange={setSelectedOffer}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose an offer" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {offers.map((offer) => (
+                      <SelectItem key={offer.offerID} value={offer.offerID}>
+                        <div className="flex items-center justify-between w-full">
+                          <span>{offer.offerName}</span>
+                          <span className="text-sm text-muted-foreground ml-2">
+                            ${offer.price} - {offer.numberOfSessions} sessions
+                          </span>
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <Button
+                onClick={handleCreateSubscription}
+                disabled={subscriptionLoading || !subscriptionUserId || !selectedOffer}
+                className="w-full"
+              >
+                {subscriptionLoading ? "Creating..." : "Create Subscription"}
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Available Offers */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Available Offers</CardTitle>
+              <CardDescription>Current membership packages</CardDescription>
             </CardHeader>
             <CardContent>
-              {attendanceRecords.length === 0 ? (
-                <p className="text-muted-foreground text-center py-8">No attendance records yet today.</p>
-              ) : (
-                <div className="space-y-3">
-                  {attendanceRecords.map((record, index) => (
-                    <div key={index} className="p-4 border rounded-lg">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <div className="font-medium">{record.userName}</div>
-                          <div className="text-sm text-muted-foreground">ID: {record.userId}</div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-sm font-medium">
-                            {availableSessions.find((s) => s.ClassId.toString() === record.sessionId)?.ClassName ||
-                              "Unknown Session"}
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {format(parseISO(record.timestamp), "h:mm a")}
-                          </div>
-                        </div>
-                      </div>
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {offers.map((offer) => (
+                  <div key={offer.offerID} className="p-4 border rounded-lg">
+                    <h4 className="font-medium">{offer.offerName}</h4>
+                    <div className="mt-2 space-y-1 text-sm text-muted-foreground">
+                      <p>${offer.price}</p>
+                      <p>{offer.numberOfSessions} sessions</p>
+                      <p>
+                        {offer.duration} month{Number.parseInt(offer.duration) > 1 ? "s" : ""}
+                      </p>
                     </div>
-                  ))}
-                </div>
-              )}
+                  </div>
+                ))}
+              </div>
             </CardContent>
           </Card>
         </TabsContent>

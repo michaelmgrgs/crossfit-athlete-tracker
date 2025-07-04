@@ -1,13 +1,13 @@
 "use client"
 
+import { Home, Calendar, Dumbbell, User, Users, UserCheck, CreditCard } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { usePathname } from "next/navigation"
 import Link from "next/link"
-import { Home, Calendar, Dumbbell, User, Users, UserCheck } from "lucide-react"
-import { cn } from "@/lib/utils"
 import { useAuth } from "@/contexts/auth-context"
 import { authService } from "@/lib/auth-service"
 
-export function MobileBottomNav() {
+const MobileBottomNav = () => {
   const pathname = usePathname()
   const { user } = useAuth()
 
@@ -18,6 +18,7 @@ export function MobileBottomNav() {
     { href: "/", label: "Home", icon: Home },
     { href: "/sessions", label: "Sessions", icon: Calendar },
     { href: "/movements", label: "Movements", icon: Dumbbell },
+    { href: "/offers", label: "Offers", icon: CreditCard },
     { href: "/profile", label: "Profile", icon: User },
   ]
 
@@ -58,3 +59,5 @@ export function MobileBottomNav() {
     </div>
   )
 }
+
+export default MobileBottomNav

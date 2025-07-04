@@ -1,146 +1,216 @@
 "use client"
 
-import type React from "react"
-
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
+import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Calendar } from "@/components/ui/calendar"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { CalendarIcon, Plus, Trash2 } from "lucide-react"
-import { format } from "date-fns"
-import { cn } from "@/lib/utils"
+import { Textarea } from "@/components/ui/textarea"
+import { Badge } from "@/components/ui/badge"
+import { Separator } from "@/components/ui/separator"
+import { Plus, Calendar, MapPin, Clock, Dumbbell } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import { authService } from "@/lib/auth-service"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { useToast } from "@/hooks/use-toast"
 import { apiClient } from "@/lib/api-client"
+import { useToast } from "@/hooks/use-toast"
+import type { Session, Move, MovesResponse, AddMoveRequest } from "@/types/api"
 
-interface Movement {
-  MoveName: string
-  Reps: string
-  rounds: string
+interface SessionMovement {
+  id: string
+  name: string
+  reps: number
+  rounds: number
 }
 
 export default function CoachPage() {
   const { user } = useAuth()
   const { toast } = useToast()
-  const [loading, setLoading] = useState(false)
+  const [sessions, setSessions] = useState<Session[]>([])
+  const [moves, setMoves] = useState<Move[]>([])
+  const [loading, setLoading] = useState(true)
+  const [creating, setCreating] = useState(false)
+  const [addingMove, setAddingMove] = useState(false)
 
-  // Check if user is a coach
+  // Session form state
+  const [sessionName, setSessionName] = useState("")
+  const [sessionDate, setSessionDate] = useState("")
+  const [sessionTime, setSessionTime] = useState("")
+  const [location, setLocation] = useState("")
+  const [description, setDescription] = useState("")
+  const [movements, setMovements] = useState<SessionMovement[]>([])
+
+  // Add move form state
+  const [newMoveName, setNewMoveName] = useState("")
+
   const isCoach = authService.isCoach(user)
 
-  const [sessionData, setSessionData] = useState({
-    className: "",
-    date: undefined as Date | undefined,
-    time: "",
-    place: "",
-    description: "",
-    movements: [{ MoveName: "", Reps: "", rounds: "" }] as Movement[],
-  })
+  useEffect(() => {
+    if (isCoach) {
+      fetchSessions()
+      fetchMoves()
+    }
+  }, [isCoach])
 
-  if (!isCoach) {
-    return (
-      <div className="container py-6 md:py-12">
-        <Alert variant="destructive">
-          <AlertDescription>You don't have permission to access the coach dashboard.</AlertDescription>
-        </Alert>
-      </div>
-    )
+  const fetchSessions = async () => {
+    try {
+      setLoading(true)
+      // Using existing sessions API
+      const response = await apiClient.get<Session[]>("/api/sessions")
+
+      if (response.data) {
+        setSessions(response.data)
+      }
+    } catch (error) {
+      console.error("Error fetching sessions:", error)
+      toast({
+        title: "Error",
+        description: "Failed to load sessions",
+        variant: "destructive",
+      })
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const addMovement = () => {
-    setSessionData((prev) => ({
-      ...prev,
-      movements: [...prev.movements, { MoveName: "", Reps: "", rounds: "" }],
-    }))
+  const fetchMoves = async () => {
+    try {
+      const response = await apiClient.get<MovesResponse>(
+        "https://85vfllhvh9.execute-api.eu-north-1.amazonaws.com/getMoves",
+      )
+
+      if (response.data?.moves) {
+        setMoves(response.data.moves)
+      }
+    } catch (error) {
+      console.error("Error fetching moves:", error)
+      toast({
+        title: "Error",
+        description: "Failed to load moves",
+        variant: "destructive",
+      })
+    }
   }
 
-  const removeMovement = (index: number) => {
-    setSessionData((prev) => ({
-      ...prev,
-      movements: prev.movements.filter((_, i) => i !== index),
-    }))
-  }
-
-  const updateMovement = (index: number, field: keyof Movement, value: string) => {
-    setSessionData((prev) => ({
-      ...prev,
-      movements: prev.movements.map((movement, i) => (i === index ? { ...movement, [field]: value } : movement)),
-    }))
-  }
-
-  const handleInputChange = (field: string, value: string | Date | undefined) => {
-    setSessionData((prev) => ({ ...prev, [field]: value }))
-  }
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setLoading(true)
+  const handleAddMove = async () => {
+    if (!newMoveName.trim()) {
+      toast({
+        title: "Missing Information",
+        description: "Please enter a move name",
+        variant: "destructive",
+      })
+      return
+    }
 
     try {
-      // Validate required fields
-      if (!sessionData.className || !sessionData.date || !sessionData.time || !sessionData.place) {
-        toast({
-          title: "Validation Error",
-          description: "Please fill in all required fields (Class Name, Date, Time, Place).",
-          variant: "destructive",
-        })
-        return
+      setAddingMove(true)
+
+      const moveData: AddMoveRequest = {
+        moveName: newMoveName.trim(),
       }
 
-      // Generate ClassId (timestamp-based)
-      const classId = Date.now()
-
-      // Combine date and time into ISO string
-      const dateTimeString = `${format(sessionData.date, "yyyy-MM-dd")}T${sessionData.time}:00+00:00`
-
-      // Prepare session data for API
-      const sessionPayload = {
-        ClassId: classId,
-        ClassName: sessionData.className,
-        ClassTime: dateTimeString,
-        ClassDateGroup: "ALL",
-        Coach: user?.name ? `${user.name} ${user.family_name}` : user?.username || "Unknown Coach",
-        Moves: sessionData.movements
-          .filter((m) => m.MoveName.trim() !== "")
-          .map((m) => ({
-            MoveName: m.MoveName,
-            Reps: Number.parseInt(m.Reps) || 0,
-            rounds: Number.parseInt(m.rounds) || 1,
-          })),
-        Place: sessionData.place,
-      }
-
-      console.log("Creating session:", sessionPayload)
-
-      const response = await apiClient.post(
-        "https://v8m0ewgy58.execute-api.eu-north-1.amazonaws.com/addSession",
-        sessionPayload,
-      )
+      const response = await apiClient.post("https://85vfllhvh9.execute-api.eu-north-1.amazonaws.com/addMove", moveData)
 
       if (response.error) {
         throw new Error(response.error)
       }
 
       toast({
-        title: "Session Created",
-        description: "The training session has been created successfully.",
+        title: "Success",
+        description: "Move added successfully",
+      })
+
+      // Refresh moves list and reset form
+      await fetchMoves()
+      setNewMoveName("")
+    } catch (error) {
+      console.error("Error adding move:", error)
+      toast({
+        title: "Error",
+        description: "Failed to add move. Please try again.",
+        variant: "destructive",
+      })
+    } finally {
+      setAddingMove(false)
+    }
+  }
+
+  const addMovementToSession = () => {
+    const newMovement: SessionMovement = {
+      id: Date.now().toString(),
+      name: "",
+      reps: 1,
+      rounds: 1,
+    }
+    setMovements([...movements, newMovement])
+  }
+
+  const updateMovement = (id: string, field: keyof SessionMovement, value: string | number) => {
+    setMovements(movements.map((movement) => (movement.id === id ? { ...movement, [field]: value } : movement)))
+  }
+
+  const removeMovement = (id: string) => {
+    setMovements(movements.filter((movement) => movement.id !== id))
+  }
+
+  const handleCreateSession = async () => {
+    if (!sessionName || !sessionDate || !sessionTime || !location) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      })
+      return
+    }
+
+    if (movements.length === 0) {
+      toast({
+        title: "Missing Movements",
+        description: "Please add at least one movement to the session",
+        variant: "destructive",
+      })
+      return
+    }
+
+    try {
+      setCreating(true)
+
+      const sessionData = {
+        name: sessionName,
+        date: sessionDate,
+        time: sessionTime,
+        location: location,
+        description: description,
+        coach: user?.name || user?.username || "Unknown Coach",
+        movements: movements.map((m) => ({
+          name: m.name,
+          reps: m.reps,
+          rounds: m.rounds,
+        })),
+      }
+
+      // Using existing session creation API
+      const response = await apiClient.post("/api/sessions", sessionData)
+
+      if (response.error) {
+        throw new Error(response.error)
+      }
+
+      toast({
+        title: "Success",
+        description: "Session created successfully",
       })
 
       // Reset form
-      setSessionData({
-        className: "",
-        date: undefined,
-        time: "",
-        place: "",
-        description: "",
-        movements: [{ MoveName: "", Reps: "", rounds: "" }],
-      })
+      setSessionName("")
+      setSessionDate("")
+      setSessionTime("")
+      setLocation("")
+      setDescription("")
+      setMovements([])
+
+      // Refresh sessions
+      await fetchSessions()
     } catch (error) {
       console.error("Error creating session:", error)
       toast({
@@ -149,40 +219,56 @@ export default function CoachPage() {
         variant: "destructive",
       })
     } finally {
-      setLoading(false)
+      setCreating(false)
     }
+  }
+
+  if (!isCoach) {
+    return (
+      <div className="container py-6">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center">
+              <p className="text-muted-foreground">Access denied. Coach role required.</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
   }
 
   return (
     <div className="container py-6 md:py-12">
       <div className="grid gap-1 mb-8">
         <h1 className="text-3xl font-bold tracking-tight">Coach Dashboard</h1>
-        <p className="text-muted-foreground">Create training sessions for your athletes.</p>
+        <p className="text-muted-foreground">Create sessions and manage movements</p>
       </div>
 
-      {/* Create Session Form */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Create New Session</CardTitle>
-          <CardDescription>Set up a new training session for your athletes</CardDescription>
-        </CardHeader>
-        <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-6">
-            {/* Basic Information */}
-            <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Create Session */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Calendar className="h-5 w-5" />
+              Create New Session
+            </CardTitle>
+            <CardDescription>Schedule a new training session with movements</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="className">Class Name *</Label>
+                <Label htmlFor="sessionName">Session Name</Label>
                 <Input
-                  id="className"
-                  value={sessionData.className}
-                  onChange={(e) => handleInputChange("className", e.target.value)}
-                  placeholder="e.g., Morning WOD, Strength Training"
-                  required
+                  id="sessionName"
+                  placeholder="e.g., Morning WOD"
+                  value={sessionName}
+                  onChange={(e) => setSessionName(e.target.value)}
                 />
               </div>
+
               <div className="space-y-2">
-                <Label htmlFor="place">Place *</Label>
-                <Select value={sessionData.place} onValueChange={(value) => handleInputChange("place", value)}>
+                <Label htmlFor="location">Location</Label>
+                <Select value={location} onValueChange={setLocation}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select location" />
                   </SelectTrigger>
@@ -192,126 +278,201 @@ export default function CoachPage() {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
 
-            {/* Date and Time */}
-            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Date *</Label>
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      className={cn(
-                        "w-full justify-start text-left font-normal",
-                        !sessionData.date && "text-muted-foreground",
-                      )}
-                    >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
-                      {sessionData.date ? format(sessionData.date, "PPP") : "Select date"}
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0">
-                    <Calendar
-                      mode="single"
-                      selected={sessionData.date}
-                      onSelect={(date) => handleInputChange("date", date)}
-                      initialFocus
-                    />
-                  </PopoverContent>
-                </Popover>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="time">Time *</Label>
+                <Label htmlFor="sessionDate">Date</Label>
                 <Input
-                  id="time"
+                  id="sessionDate"
+                  type="date"
+                  value={sessionDate}
+                  onChange={(e) => setSessionDate(e.target.value)}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="sessionTime">Time</Label>
+                <Input
+                  id="sessionTime"
                   type="time"
-                  value={sessionData.time}
-                  onChange={(e) => handleInputChange("time", e.target.value)}
-                  required
+                  value={sessionTime}
+                  onChange={(e) => setSessionTime(e.target.value)}
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="description">Description (Optional)</Label>
               <Textarea
                 id="description"
-                value={sessionData.description}
-                onChange={(e) => handleInputChange("description", e.target.value)}
-                placeholder="Describe the workout, goals, or any special instructions..."
-                className="min-h-[100px]"
+                placeholder="Session description or notes"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
               />
             </div>
 
-            {/* Movements */}
+            <Separator />
+
+            {/* Movements Section */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <Label>Movements</Label>
-                <Button type="button" variant="outline" size="sm" onClick={addMovement}>
-                  <Plus className="mr-2 h-4 w-4" />
+                <Label className="text-base font-medium">Movements</Label>
+                <Button onClick={addMovementToSession} size="sm" variant="outline">
+                  <Plus className="h-4 w-4 mr-2" />
                   Add Movement
                 </Button>
               </div>
 
-              {sessionData.movements.map((movement, index) => (
-                <Card key={index}>
-                  <CardContent className="pt-6">
-                    <div className="grid gap-4 sm:grid-cols-3">
-                      <div className="space-y-2">
-                        <Label htmlFor={`movement-${index}`}>Movement</Label>
+              {movements.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No movements added yet</p>
+              ) : (
+                <div className="space-y-3">
+                  {movements.map((movement) => (
+                    <div key={movement.id} className="grid gap-3 p-3 border rounded-lg md:grid-cols-4">
+                      <div className="space-y-1">
+                        <Label className="text-xs">Movement</Label>
+                        <Select
+                          value={movement.name}
+                          onValueChange={(value) => updateMovement(movement.id, "name", value)}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select movement" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {moves.map((move) => (
+                              <SelectItem key={move.MoveName} value={move.MoveName}>
+                                {move.MoveName}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-1">
+                        <Label className="text-xs">Reps</Label>
                         <Input
-                          id={`movement-${index}`}
-                          value={movement.MoveName}
-                          onChange={(e) => updateMovement(index, "MoveName", e.target.value)}
-                          placeholder="e.g., Back Squat"
+                          type="number"
+                          min="1"
+                          value={movement.reps}
+                          onChange={(e) => updateMovement(movement.id, "reps", Number.parseInt(e.target.value) || 1)}
                         />
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor={`reps-${index}`}>Reps</Label>
+
+                      <div className="space-y-1">
+                        <Label className="text-xs">Rounds</Label>
                         <Input
-                          id={`reps-${index}`}
                           type="number"
-                          value={movement.Reps}
-                          onChange={(e) => updateMovement(index, "Reps", e.target.value)}
-                          placeholder="e.g., 5"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor={`rounds-${index}`}>Rounds</Label>
-                        <Input
-                          id={`rounds-${index}`}
-                          type="number"
+                          min="1"
                           value={movement.rounds}
-                          onChange={(e) => updateMovement(index, "rounds", e.target.value)}
-                          placeholder="e.g., 3"
+                          onChange={(e) => updateMovement(movement.id, "rounds", Number.parseInt(e.target.value) || 1)}
                         />
+                      </div>
+
+                      <div className="flex items-end">
+                        <Button onClick={() => removeMovement(movement.id)} size="sm" variant="destructive">
+                          Remove
+                        </Button>
                       </div>
                     </div>
-                    {sessionData.movements.length > 1 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="mt-4 text-destructive"
-                        onClick={() => removeMovement(index)}
-                      >
-                        <Trash2 className="mr-2 h-4 w-4" />
-                        Remove
-                      </Button>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
+                  ))}
+                </div>
+              )}
             </div>
-          </CardContent>
-          <div className="flex justify-end p-6 pt-0">
-            <Button type="submit" disabled={loading}>
-              {loading ? "Creating..." : "Create Session"}
+
+            <Button onClick={handleCreateSession} disabled={creating} className="w-full">
+              {creating ? "Creating..." : "Create Session"}
             </Button>
-          </div>
-        </form>
-      </Card>
+          </CardContent>
+        </Card>
+
+        {/* Add Move & Recent Sessions */}
+        <div className="space-y-6">
+          {/* Add New Move */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Dumbbell className="h-5 w-5" />
+                Add New Movement
+              </CardTitle>
+              <CardDescription>Add a new movement to the database</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="newMoveName">Movement Name</Label>
+                <Input
+                  id="newMoveName"
+                  placeholder="e.g., Deadlift, Push-up"
+                  value={newMoveName}
+                  onChange={(e) => setNewMoveName(e.target.value)}
+                />
+              </div>
+
+              <Button onClick={handleAddMove} disabled={addingMove || !newMoveName.trim()} className="w-full">
+                {addingMove ? "Adding..." : "Add Movement"}
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Available Moves */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Available Movements</CardTitle>
+              <CardDescription>{moves.length} movements in database</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex flex-wrap gap-2 max-h-48 overflow-y-auto">
+                {moves.map((move) => (
+                  <Badge key={move.MoveName} variant="secondary">
+                    {move.MoveName}
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Recent Sessions */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Recent Sessions</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div className="space-y-3">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="animate-pulse">
+                      <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+                      <div className="h-3 bg-gray-200 rounded w-1/2"></div>
+                    </div>
+                  ))}
+                </div>
+              ) : sessions.length === 0 ? (
+                <p className="text-muted-foreground">No sessions created yet</p>
+              ) : (
+                <div className="space-y-3">
+                  {sessions.slice(0, 5).map((session) => (
+                    <div key={session.id} className="p-3 border rounded-lg">
+                      <h4 className="font-medium">{session.name}</h4>
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
+                        <span className="flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          {session.date}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          {session.time}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <MapPin className="h-3 w-3" />
+                          {session.location}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   )
 }

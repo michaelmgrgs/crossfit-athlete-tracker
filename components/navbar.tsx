@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Dumbbell, User, Menu, LogOut, Users, UserCheck } from "lucide-react"
+import { Dumbbell, User, Menu, LogOut, Users, UserCheck, CreditCard } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import { authService } from "@/lib/auth-service"
 
@@ -20,6 +20,7 @@ export function Navbar() {
   const navItems = [
     { href: "/sessions", label: "Sessions" },
     { href: "/movements", label: "Movements" },
+    { href: "/offers", label: "Offers" },
   ]
 
   // Add role-specific navigation items
@@ -89,6 +90,12 @@ export function Navbar() {
                 <Link href="/profile">
                   <User className="mr-2 h-4 w-4" />
                   Profile
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/offers">
+                  <CreditCard className="mr-2 h-4 w-4" />
+                  Offers
                 </Link>
               </DropdownMenuItem>
               {isCoach && (

@@ -1,90 +1,96 @@
-export interface Move {
-  Reps: number
-  MoveName: string
-  rounds?: number
-}
-
-export interface UpcomingClass {
-  Coach: string
-  ClassName: string
-  Moves: Move[]
-  ClassId: number
-  Place: string
-  ClassDateGroup: string
-  ClassTime: string
-}
-
-export interface PastClass {
-  Coach: string
-  ClassName: string
-  Moves: Move[]
-  ClassId: number
-  Place: string
-  ClassDateGroup: string
-  ClassTime: string
-  attended?: boolean
-  weightsRecorded?: boolean
-}
-
-export interface UpcomingClassesResponse {
-  upcomingClasses: UpcomingClass[]
-}
-
-export interface PastClassesResponse {
-  pastClasses: PastClass[]
-}
-
-// User movement types
-export interface UserMove {
-  UserID: string
-  Date: string
-  waight: number // Note: API uses 'waight' not 'weight'
-  Reps: number
-  rounds?: number
-  MoveName: string
-  type?: string
-  MoveID?: string
-}
-
-export interface UserMovesResponse {
-  moves: UserMove[]
-}
-
-export interface SubmitMoveData {
-  MoveName: string
-  Reps: number
-  Weight: number
-  rounds?: number
-}
-
-export interface SubmitMovesRequest {
-  userId: string
+export interface Session {
+  id: number
+  name: string
   date: string
-  moves: SubmitMoveData[]
+  time: string
+  coach: string
+  location: string
+  movements: Movement[]
+  attendees?: number
+  maxAttendees?: number
 }
 
-// Subscription types
-export interface UserSubscription {
-  category: string
-  UserId: string
-  EndDate: string
-  classes: number
-  StartDate: string
+export interface Movement {
+  id: number
+  name: string
+  reps: number
+  rounds: number
+  weight?: number
+  notes?: string
 }
 
-export interface UserSubscriptionResponse {
-  subscriptions: UserSubscription[]
+export interface UserMove {
+  id: number
+  userId: string
+  sessionId: number
+  movementId: number
+  weight: number
+  reps: number
+  rounds: number
+  date: string
 }
 
-// Attendance types
-export interface UserAttendance {
-  ClassId: number
-  UserId: string
+export interface User {
+  id: string
+  username: string
+  email: string
+  name?: string
+  family_name?: string
+  role?: string
+  subscription?: Subscription
 }
 
-export interface UserAttendanceResponse {
-  classes: UserAttendance[]
+export interface Subscription {
+  id: string
+  userId: string
+  offerId: string
+  startDate: string
+  endDate: string
+  sessionsRemaining: number
+  totalSessions: number
+  status: "active" | "expired" | "paused"
 }
 
-// Union type for all classes
-export type ClassSession = UpcomingClass | PastClass
+// New API interfaces
+export interface Offer {
+  offerID: string
+  offerName: string
+  numberOfSessions: number
+  price: number
+  duration: string
+}
+
+export interface OffersResponse {
+  offers: Offer[]
+}
+
+export interface Move {
+  MoveName: string
+}
+
+export interface MovesResponse {
+  moves: Move[]
+}
+
+export interface AttendanceRequest {
+  userId: string
+  classId: number
+}
+
+export interface AddMoveRequest {
+  moveName: string
+}
+
+export interface CreateSubscriptionRequest {
+  userId: string
+  offerId: string
+  paymentMethod: "instapay" | "cash" | "pos"
+}
+
+export type PaymentMethod = "instapay" | "cash" | "pos"
+
+export interface ApiResponse<T> {
+  data?: T
+  error?: string
+  success?: boolean
+}
