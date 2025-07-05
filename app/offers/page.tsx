@@ -183,10 +183,7 @@ export default function OffersPage() {
                   </ul>
                 </div>
 
-                {/* CTA Button */}
-                <Button className="w-full" size="lg">
-                  Get Started
-                </Button>
+               
               </CardContent>
             </Card>
           ))}

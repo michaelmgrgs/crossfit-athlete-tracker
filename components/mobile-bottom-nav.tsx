@@ -7,7 +7,7 @@ import Link from "next/link"
 import { useAuth } from "@/contexts/auth-context"
 import { authService } from "@/lib/auth-service"
 
-const MobileBottomNav = () => {
+export const MobileBottomNav = () => {
   const pathname = usePathname()
   const { user } = useAuth()
 

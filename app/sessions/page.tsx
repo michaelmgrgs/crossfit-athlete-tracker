@@ -56,7 +56,7 @@ export default function SessionsPage() {
                 <div className="flex flex-col gap-4">
                   <div>
                     <CardTitle>Past Sessions</CardTitle>
-                    <CardDescription>Sessions you've attended and recorded weights for</CardDescription>
+                    <CardDescription>Sessions you've attended for</CardDescription>
                   </div>
                   <DateRangePicker />
                 </div>

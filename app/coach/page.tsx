@@ -47,31 +47,11 @@ export default function CoachPage() {
 
   useEffect(() => {
     if (isCoach) {
-      fetchSessions()
       fetchMoves()
     }
   }, [isCoach])
 
-  const fetchSessions = async () => {
-    try {
-      setLoading(true)
-      // Using existing sessions API
-      const response = await apiClient.get<Session[]>("/api/sessions")
 
-      if (response.data) {
-        setSessions(response.data)
-      }
-    } catch (error) {
-      console.error("Error fetching sessions:", error)
-      toast({
-        title: "Error",
-        description: "Failed to load sessions",
-        variant: "destructive",
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const fetchMoves = async () => {
     try {
@@ -176,21 +156,21 @@ export default function CoachPage() {
       setCreating(true)
 
       const sessionData = {
-        name: sessionName,
-        date: sessionDate,
-        time: sessionTime,
-        location: location,
-        description: description,
-        coach: user?.name || user?.username || "Unknown Coach",
-        movements: movements.map((m) => ({
-          name: m.name,
-          reps: m.reps,
+        ClassId:"1",
+        ClassName: sessionName,
+        ClassTime: sessionDate,//TODO make it iso
+        ClassDateGroup:"ALL",
+        Place: location,
+        Coach: user?.name || user?.username || "Unknown Coach",
+        Moves: movements.map((m) => ({
+          MoveName: m.name,
+          Reps: m.reps,
           rounds: m.rounds,
         })),
       }
 
       // Using existing session creation API
-      const response = await apiClient.post("/api/sessions", sessionData)
+      const response = await apiClient.post("https://v8m0ewgy58.execute-api.eu-north-1.amazonaws.com/addSession", sessionData)
 
       if (response.error) {
         throw new Error(response.error)
@@ -210,7 +190,6 @@ export default function CoachPage() {
       setMovements([])
 
       // Refresh sessions
-      await fetchSessions()
     } catch (error) {
       console.error("Error creating session:", error)
       toast({
@@ -298,16 +277,6 @@ export default function CoachPage() {
                   onChange={(e) => setSessionTime(e.target.value)}
                 />
               </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="description">Description (Optional)</Label>
-              <Textarea
-                id="description"
-                placeholder="Session description or notes"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-              />
             </div>
 
             <Separator />
@@ -430,47 +399,7 @@ export default function CoachPage() {
           </Card>
 
           {/* Recent Sessions */}
-          <Card>
-            <CardHeader>
-              <CardTitle>Recent Sessions</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {loading ? (
-                <div className="space-y-3">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="animate-pulse">
-                      <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
-                      <div className="h-3 bg-gray-200 rounded w-1/2"></div>
-                    </div>
-                  ))}
-                </div>
-              ) : sessions.length === 0 ? (
-                <p className="text-muted-foreground">No sessions created yet</p>
-              ) : (
-                <div className="space-y-3">
-                  {sessions.slice(0, 5).map((session) => (
-                    <div key={session.id} className="p-3 border rounded-lg">
-                      <h4 className="font-medium">{session.name}</h4>
-                      <div className="flex items-center gap-4 text-sm text-muted-foreground mt-1">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
-                          {session.date}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
-                          {session.time}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <MapPin className="h-3 w-3" />
-                          {session.location}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
+       
         </div>
       </div>
     </div>

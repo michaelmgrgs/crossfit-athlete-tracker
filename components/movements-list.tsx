@@ -42,7 +42,7 @@ export function MovementsList() {
       if (!acc[moveName]) {
         acc[moveName] = {
           name: moveName,
-          type: move.type || "movement",
+          type: move.type || "",
           personalRecord: move.waight,
           prDate: move.Date,
           startingWeight: move.waight,
@@ -116,9 +116,9 @@ export function MovementsList() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="font-medium text-lg">{movement.name}</div>
-                <Badge variant="outline" className="hidden sm:flex">
+                {/* <Badge variant="outline" className="hidden sm:flex">
                   {movement.type}
-                </Badge>
+                </Badge> todo uncomment when type avail */}
               </div>
               <div className="flex items-center gap-4">
                 <div className="text-xl font-bold">{movement.personalRecord}kg</div>

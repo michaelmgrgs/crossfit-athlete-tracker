@@ -19,7 +19,7 @@ export default function MovementsPage() {
             <CardTitle>Movement Library</CardTitle>
             <CardDescription>All movements you've performed with your personal records</CardDescription>
             <div className="flex flex-col gap-4 mt-4 sm:flex-row">
-              <Input placeholder="Search movements..." className="sm:max-w-xs" />
+              {/* <Input placeholder="Search movements..." className="sm:max-w-xs" />
               <Select defaultValue="all">
                 <SelectTrigger className="sm:max-w-xs">
                   <SelectValue placeholder="Filter by category" />
@@ -42,7 +42,7 @@ export default function MovementsPage() {
                   <SelectItem value="name">Alphabetical</SelectItem>
                   <SelectItem value="improvement">Most Improvement</SelectItem>
                 </SelectContent>
-              </Select>
+              </Select>  todo uncomment for searching*/}
             </div>
           </CardHeader>
           <CardContent>
