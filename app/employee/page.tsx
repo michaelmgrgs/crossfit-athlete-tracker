@@ -10,24 +10,18 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { UserCheck, CreditCard, Users, Calendar, Clock } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
+import { useClasses } from "@/contexts/classes-context"
 import { authService } from "@/lib/auth-service"
 import { apiClient } from "@/lib/api-client"
 import { useToast } from "@/hooks/use-toast"
-import type {
-  Session,
-  Offer,
-  OffersResponse,
-  AttendanceRequest,
-  CreateSubscriptionRequest,
-  PaymentMethod,
-} from "@/types/api"
+import { format, parseISO, isValid, isToday } from "date-fns"
+import type { Offer, OffersResponse, AttendanceRequest, CreateSubscriptionRequest, PaymentMethod } from "@/types/api"
 
 export default function EmployeePage() {
   const { user } = useAuth()
+  const { allClasses, loading: classesLoading } = useClasses()
   const { toast } = useToast()
-  const [sessions, setSessions] = useState<Session[]>([])
   const [offers, setOffers] = useState<Offer[]>([])
-  const [loading, setLoading] = useState(true)
   const [attendanceLoading, setAttendanceLoading] = useState(false)
   const [subscriptionLoading, setSubscriptionLoading] = useState(false)
 
@@ -42,33 +36,21 @@ export default function EmployeePage() {
 
   const isEmployee = authService.isEmployee(user)
 
+  // Filter today's sessions from already fetched classes
+  const todaySessions = allClasses.filter((session) => {
+    try {
+      const sessionDate = parseISO(session.ClassTime)
+      return isValid(sessionDate) && isToday(sessionDate)
+    } catch {
+      return false
+    }
+  })
+
   useEffect(() => {
     if (isEmployee) {
-      fetchTodaySessions()
       fetchOffers()
     }
   }, [isEmployee])
-
-  const fetchTodaySessions = async () => {
-    try {
-      setLoading(true)
-      // Using existing sessions API - you may need to update this endpoint
-      const response = await apiClient.get<Session[]>("/api/sessions/today")
-
-      if (response.data) {
-        setSessions(response.data)
-      }
-    } catch (error) {
-      console.error("Error fetching sessions:", error)
-      toast({
-        title: "Error",
-        description: "Failed to load today's sessions",
-        variant: "destructive",
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
 
   const fetchOffers = async () => {
     try {
@@ -180,6 +162,15 @@ export default function EmployeePage() {
     }
   }
 
+  const formatSessionTime = (dateString: string) => {
+    try {
+      const date = parseISO(dateString)
+      return isValid(date) ? format(date, "h:mm a") : "Time TBD"
+    } catch {
+      return "Time TBD"
+    }
+  }
+
   if (!isEmployee) {
     return (
       <div className="container py-6">
@@ -231,11 +222,11 @@ export default function EmployeePage() {
                       <SelectValue placeholder="Choose a session" />
                     </SelectTrigger>
                     <SelectContent>
-                      {sessions.map((session) => (
-                        <SelectItem key={session.id} value={session.id.toString()}>
+                      {todaySessions.map((session) => (
+                        <SelectItem key={session.ClassId} value={session.ClassId.toString()}>
                           <div className="flex items-center gap-2">
                             <Calendar className="h-4 w-4" />
-                            {session.name} - {session.time}
+                            {session.ClassName} - {formatSessionTime(session.ClassTime)}
                           </div>
                         </SelectItem>
                       ))}
@@ -273,7 +264,7 @@ export default function EmployeePage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {loading ? (
+              {classesLoading ? (
                 <div className="space-y-3">
                   {[1, 2, 3].map((i) => (
                     <div key={i} className="animate-pulse">
@@ -282,26 +273,26 @@ export default function EmployeePage() {
                     </div>
                   ))}
                 </div>
-              ) : sessions.length === 0 ? (
+              ) : todaySessions.length === 0 ? (
                 <p className="text-muted-foreground">No sessions scheduled for today</p>
               ) : (
                 <div className="space-y-4">
-                  {sessions.map((session) => (
-                    <div key={session.id} className="flex items-center justify-between p-3 border rounded-lg">
+                  {todaySessions.map((session) => (
+                    <div key={session.ClassId} className="flex items-center justify-between p-3 border rounded-lg">
                       <div>
-                        <h4 className="font-medium">{session.name}</h4>
+                        <h4 className="font-medium">{session.ClassName}</h4>
                         <div className="flex items-center gap-4 text-sm text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <Clock className="h-3 w-3" />
-                            {session.time}
+                            {formatSessionTime(session.ClassTime)}
                           </span>
                           <span className="flex items-center gap-1">
                             <Users className="h-3 w-3" />
-                            {session.coach}
+                            {session.Coach}
                           </span>
                         </div>
                       </div>
-                      <Badge variant="outline">{session.location}</Badge>
+                      <Badge variant="outline">{session.Place}</Badge>
                     </div>
                   ))}
                 </div>
