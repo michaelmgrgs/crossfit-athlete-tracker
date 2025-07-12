@@ -9,12 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import { Plus, Calendar, MapPin, Clock, Dumbbell } from "lucide-react"
+import { Plus, Calendar, Dumbbell } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import { authService } from "@/lib/auth-service"
 import { apiClient } from "@/lib/api-client"
 import { useToast } from "@/hooks/use-toast"
-import type { Session, Move, MovesResponse, AddMoveRequest } from "@/types/api"
+import type { Move, MovesResponse, AddMoveRequest } from "@/types/api"
 
 interface SessionMovement {
   id: string
@@ -26,9 +26,7 @@ interface SessionMovement {
 export default function CoachPage() {
   const { user } = useAuth()
   const { toast } = useToast()
-  const [sessions, setSessions] = useState<Session[]>([])
   const [moves, setMoves] = useState<Move[]>([])
-  const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
   const [addingMove, setAddingMove] = useState(false)
 
@@ -50,8 +48,6 @@ export default function CoachPage() {
       fetchMoves()
     }
   }, [isCoach])
-
-
 
   const fetchMoves = async () => {
     try {
@@ -155,13 +151,20 @@ export default function CoachPage() {
     try {
       setCreating(true)
 
+      // Generate ClassId (timestamp-based)
+      const classId = Date.now()
+
+      // Combine date and time into ISO string
+      const dateTimeString = `${sessionDate}T${sessionTime}:00.000Z`
+
+      // Prepare session data for API
       const sessionData = {
-        ClassId:"1",
+        ClassId: classId,
         ClassName: sessionName,
-        ClassTime: sessionDate,//TODO make it iso
-        ClassDateGroup:"ALL",
+        ClassTime: dateTimeString, // Now properly formatted as ISO datetime
+        ClassDateGroup: "ALL",
         Place: location,
-        Coach: user?.name || user?.username || "Unknown Coach",
+        Coach: user?.name ? `${user.name} ${user.family_name || ""}`.trim() : user?.username || "Unknown Coach",
         Moves: movements.map((m) => ({
           MoveName: m.name,
           Reps: m.reps,
@@ -169,8 +172,12 @@ export default function CoachPage() {
         })),
       }
 
-      // Using existing session creation API
-      const response = await apiClient.post("https://v8m0ewgy58.execute-api.eu-north-1.amazonaws.com/addSession", sessionData)
+      console.log("Creating session with ISO datetime:", sessionData)
+
+      const response = await apiClient.post(
+        "https://v8m0ewgy58.execute-api.eu-north-1.amazonaws.com/addSession",
+        sessionData,
+      )
 
       if (response.error) {
         throw new Error(response.error)
@@ -188,8 +195,6 @@ export default function CoachPage() {
       setLocation("")
       setDescription("")
       setMovements([])
-
-      // Refresh sessions
     } catch (error) {
       console.error("Error creating session:", error)
       toast({
@@ -279,6 +284,16 @@ export default function CoachPage() {
               </div>
             </div>
 
+            <div className="space-y-2">
+              <Label htmlFor="description">Description (Optional)</Label>
+              <Textarea
+                id="description"
+                placeholder="Session description or notes"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+
             <Separator />
 
             {/* Movements Section */}
@@ -353,7 +368,7 @@ export default function CoachPage() {
           </CardContent>
         </Card>
 
-        {/* Add Move & Recent Sessions */}
+        {/* Add Move & Available Moves */}
         <div className="space-y-6">
           {/* Add New Move */}
           <Card>
@@ -397,9 +412,6 @@ export default function CoachPage() {
               </div>
             </CardContent>
           </Card>
-
-          {/* Recent Sessions */}
-       
         </div>
       </div>
     </div>

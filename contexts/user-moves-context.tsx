@@ -2,102 +2,110 @@
 
 import type React from "react"
 import { createContext, useContext, useEffect, useState } from "react"
-import type { UserMove, UserMovesResponse, SubmitMovesRequest } from "@/types/api"
 import { apiClient } from "@/lib/api-client"
+import { useAuth } from "@/contexts/auth-context"
+import type { UserMove } from "@/types/api"
 
 interface UserMovesContextType {
   userMoves: UserMove[]
   loading: boolean
   error: string | null
-  refetch: () => Promise<void>
-  submitMoves: (data: SubmitMovesRequest) => Promise<boolean>
-  submitting: boolean
+  refreshUserMoves: () => Promise<void>
+  submitUserMove: (moveData: {
+    sessionId: number
+    moveName: string
+    weight: number
+    reps: number
+    rounds: number
+  }) => Promise<{ success: boolean; message: string }>
 }
 
 const UserMovesContext = createContext<UserMovesContextType | undefined>(undefined)
 
 export function UserMovesProvider({ children }: { children: React.ReactNode }) {
+  const { user, isAuthenticated } = useAuth()
   const [userMoves, setUserMoves] = useState<UserMove[]>([])
-  const [loading, setLoading] = useState(true)
-  const [submitting, setSubmitting] = useState(false)
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // For now, we'll use a hardcoded user ID. In a real app, this would come from authentication
-  const userId = "12"
-
   const fetchUserMoves = async () => {
+    if (!isAuthenticated || !user?.sub) {
+      setUserMoves([])
+      return
+    }
+
     try {
       setLoading(true)
       setError(null)
 
-      const response = await apiClient.post<UserMovesResponse>(
-        "https://85vfllhvh9.execute-api.eu-north-1.amazonaws.com/getUserMoves",
-        { userId: userId },
+      // Use the actual user ID from authentication instead of hardcoded "12"
+      const response = await apiClient.get<{ userMoves: UserMove[] }>(
+        `https://ixqhkqzqe8.execute-api.eu-north-1.amazonaws.com/getUserMoves?userId=${user.sub}`,
       )
 
-      if (response.status === 401) {
-        // 401 is already handled by apiClient, just return
-        return
+      if (response.data?.userMoves) {
+        setUserMoves(response.data.userMoves)
+      } else {
+        setUserMoves([])
       }
-
-      if (response.error) {
-        throw new Error(`Failed to fetch user moves: ${response.error}`)
-      }
-
-      if (!response.data || !Array.isArray(response.data.moves)) {
-        throw new Error("Invalid response format from user moves API")
-      }
-
-      setUserMoves(response.data.moves)
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to fetch user moves"
-      setError(errorMessage)
-      console.error("Error fetching user moves:", err)
+    } catch (error) {
+      console.error("Error fetching user moves:", error)
+      setError("Failed to load user moves")
       setUserMoves([])
     } finally {
       setLoading(false)
     }
   }
 
-  const submitMoves = async (data: SubmitMovesRequest): Promise<boolean> => {
+  const submitUserMove = async (moveData: {
+    sessionId: number
+    moveName: string
+    weight: number
+    reps: number
+    rounds: number
+  }) => {
+    if (!isAuthenticated || !user?.sub) {
+      return { success: false, message: "User not authenticated" }
+    }
+
     try {
-      setSubmitting(true)
-      setError(null)
-
-      const response = await apiClient.post(
-        "https://85vfllhvh9.execute-api.eu-north-1.amazonaws.com/submitUserMoves",
-        data,
-      )
-
-      if (response.status === 401) {
-        // 401 is already handled by apiClient, just return false
-        return false
+      const payload = {
+        userId: user.sub, // Use actual user ID from authentication
+        sessionId: moveData.sessionId,
+        moveName: moveData.moveName,
+        weight: moveData.weight,
+        reps: moveData.reps,
+        rounds: moveData.rounds,
       }
 
+      const response = await apiClient.post(
+        "https://ixqhkqzqe8.execute-api.eu-north-1.amazonaws.com/submitUserMove",
+        payload,
+      )
+
       if (response.error) {
-        throw new Error(`Failed to submit moves: ${response.error}`)
+        throw new Error(response.error)
       }
 
       // Refresh user moves after successful submission
       await fetchUserMoves()
-      return true
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : "Failed to submit moves"
-      setError(errorMessage)
-      console.error("Error submitting moves:", err)
-      return false
-    } finally {
-      setSubmitting(false)
+
+      return { success: true, message: "Move submitted successfully" }
+    } catch (error) {
+      console.error("Error submitting user move:", error)
+      return { success: false, message: "Failed to submit move" }
     }
   }
 
-  useEffect(() => {
-    fetchUserMoves()
-  }, [])
-
-  const refetch = async () => {
+  const refreshUserMoves = async () => {
     await fetchUserMoves()
   }
+
+  useEffect(() => {
+    if (isAuthenticated && user?.sub) {
+      fetchUserMoves()
+    }
+  }, [isAuthenticated, user?.sub])
 
   return (
     <UserMovesContext.Provider
@@ -105,9 +113,8 @@ export function UserMovesProvider({ children }: { children: React.ReactNode }) {
         userMoves,
         loading,
         error,
-        refetch,
-        submitMoves,
-        submitting,
+        refreshUserMoves,
+        submitUserMove,
       }}
     >
       {children}
