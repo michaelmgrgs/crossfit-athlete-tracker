@@ -1,82 +1,59 @@
-// Session related types
 export interface Session {
-  id: number
-  name: string
-  date: string
-  time: string
-  location: string
-  coach: string
-  description?: string
-  movements?: SessionMovement[]
-}
-
-export interface SessionMovement {
-  name: string
-  reps: number
-  rounds: number
-}
-
-export interface ClassItem {
   ClassId: number
   ClassName: string
   ClassTime: string
-  ClassDateGroup: string
   Coach: string
   Place: string
-  Moves?: MoveItem[]
+  Moves?: Movement[]
 }
 
-export interface MoveItem {
+export interface Movement {
+  MoveId: number
   MoveName: string
   Reps?: number
-  rounds?: number
+  Rounds?: number
+  Weight?: number
 }
 
-// User Move related types
 export interface UserMove {
+  id: number
   userId: string
   sessionId: number
-  moveName: string
+  movementId: number
   weight: number
   reps: number
   rounds: number
   date: string
+  movementName: string
 }
 
-export interface UserMoveSubmission {
-  userId: string
-  sessionId: number
-  moveName: string
-  weight: number
-  reps: number
-  rounds: number
-}
-
-// Subscription related types
-export interface SubscriptionInfo {
+export interface Subscription {
+  id: string
   userId: string
   planName: string
+  sessionsTotal: number
+  sessionsUsed: number
   startDate: string
   endDate: string
-  totalSessions: number
-  usedSessions: number
-  remainingSessions: number
   status: "active" | "expired" | "cancelled"
 }
 
-export interface AttendanceRecord {
-  userId: string
-  sessionId: number
-  date: string
-  sessionName: string
+export interface User {
+  id: string
+  username: string
+  email: string
+  name: string
+  role: "member" | "coach" | "employee"
+  birthDate?: string
+  gender?: string
 }
 
-// Offer related types
+// New API interfaces for the requested features
 export interface Offer {
   offerID: string
   offerName: string
-  price: number
   numberOfSessions: number
+  price: number
   duration: string
 }
 
@@ -84,32 +61,27 @@ export interface OffersResponse {
   offers: Offer[]
 }
 
-// Move related types
-export interface Move {
-  MoveName: string
-}
-
-export interface MovesResponse {
-  moves: Move[]
-}
-
-export interface AddMoveRequest {
-  moveName: string
-}
-
-// Attendance related types
 export interface AttendanceRequest {
   userId: string
   classId: number
 }
 
-// Subscription creation types
-export type PaymentMethod = "cash" | "instapay" | "pos"
-
 export interface CreateSubscriptionRequest {
   userId: string
   offerId: string
   paymentMethod: PaymentMethod
+}
+
+export type PaymentMethod = "cash" | "instapay" | "pos"
+
+export interface MoveResponse {
+  moves: Array<{
+    MoveName: string
+  }>
+}
+
+export interface AddMoveRequest {
+  moveName: string
 }
 
 // API Response types
@@ -119,7 +91,9 @@ export interface ApiResponse<T = any> {
   message?: string
 }
 
-// Classes response type
-export interface ClassesResponse {
-  classes: ClassItem[]
+export interface PaginatedResponse<T> {
+  data: T[]
+  total: number
+  page: number
+  limit: number
 }

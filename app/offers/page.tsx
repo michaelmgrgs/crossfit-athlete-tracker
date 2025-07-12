@@ -4,7 +4,7 @@ import { useState, useEffect } from "react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Check, Star, Zap, Crown } from "lucide-react"
+import { CreditCard, Clock, Users, CheckCircle } from "lucide-react"
 import { apiClient } from "@/lib/api-client"
 import { useToast } from "@/hooks/use-toast"
 import type { Offer, OffersResponse } from "@/types/api"
@@ -40,26 +40,13 @@ export default function OffersPage() {
     }
   }
 
-  const getOfferIcon = (offerName: string) => {
-    const name = offerName.toLowerCase()
-    if (name.includes("foundation")) return <Star className="h-6 w-6" />
-    if (name.includes("boot")) return <Zap className="h-6 w-6" />
-    if (name.includes("box")) return <Crown className="h-6 w-6" />
-    return <Check className="h-6 w-6" />
-  }
-
   const getOfferColor = (index: number) => {
-    const colors = [
-      "border-blue-200 bg-blue-50",
-      "border-green-200 bg-green-50",
-      "border-purple-200 bg-purple-50",
-      "border-orange-200 bg-orange-50",
-    ]
+    const colors = ["border-blue-200 bg-blue-50", "border-green-200 bg-green-50", "border-purple-200 bg-purple-50"]
     return colors[index % colors.length]
   }
 
   const getOfferBadgeColor = (index: number) => {
-    const colors = ["bg-blue-500", "bg-green-500", "bg-purple-500", "bg-orange-500"]
+    const colors = ["bg-blue-500", "bg-green-500", "bg-purple-500"]
     return colors[index % colors.length]
   }
 
@@ -73,10 +60,13 @@ export default function OffersPage() {
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {[1, 2, 3].map((i) => (
             <Card key={i} className="animate-pulse">
-              <CardContent className="p-6">
-                <div className="h-6 bg-gray-200 rounded w-3/4 mb-4"></div>
-                <div className="h-8 bg-gray-200 rounded w-1/2 mb-4"></div>
-                <div className="space-y-2">
+              <CardHeader>
+                <div className="h-6 bg-gray-200 rounded w-3/4 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  <div className="h-8 bg-gray-200 rounded w-1/3"></div>
                   <div className="h-4 bg-gray-200 rounded w-full"></div>
                   <div className="h-4 bg-gray-200 rounded w-2/3"></div>
                 </div>
@@ -90,7 +80,7 @@ export default function OffersPage() {
 
   return (
     <div className="container py-6 md:py-12">
-      <div className="grid gap-1 mb-8 text-center">
+      <div className="grid gap-1 mb-8">
         <h1 className="text-3xl font-bold tracking-tight">Membership Offers</h1>
         <p className="text-muted-foreground">Choose the perfect plan for your fitness journey</p>
       </div>
@@ -106,63 +96,52 @@ export default function OffersPage() {
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {offers.map((offer, index) => (
-            <Card key={offer.offerID} className={`relative overflow-hidden ${getOfferColor(index)}`}>
-              <CardHeader className="pb-4">
+            <Card key={offer.offerID} className={`relative ${getOfferColor(index)} border-2`}>
+              <CardHeader>
                 <div className="flex items-center justify-between">
-                  <div className={`p-2 rounded-lg ${getOfferBadgeColor(index)} text-white`}>
-                    {getOfferIcon(offer.offerName)}
-                  </div>
-                  {index === 1 && (
-                    <Badge variant="secondary" className="bg-yellow-100 text-yellow-800 border-yellow-200">
-                      Popular
-                    </Badge>
-                  )}
+                  <CardTitle className="text-xl">{offer.offerName}</CardTitle>
+                  <Badge className={`${getOfferBadgeColor(index)} text-white border-transparent`}>
+                    {offer.duration} month{Number.parseInt(offer.duration) > 1 ? "s" : ""}
+                  </Badge>
                 </div>
-                <CardTitle className="text-xl">{offer.offerName}</CardTitle>
-                <CardDescription className="text-sm">
-                  Perfect for{" "}
-                  {offer.offerName.toLowerCase().includes("foundation") ? "beginners" : "dedicated athletes"}
-                </CardDescription>
+                <CardDescription>Perfect for your fitness goals</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <div className="text-3xl font-bold">
-                    ${offer.price}
-                    <span className="text-sm font-normal text-muted-foreground">
-                      /{offer.duration} month{Number.parseInt(offer.duration) > 1 ? "s" : ""}
-                    </span>
+                <div className="text-center">
+                  <div className="text-3xl font-bold text-primary">
+                    {new Intl.NumberFormat("en-US", {
+                      style: "currency",
+                      currency: "EGP",
+                      minimumFractionDigits: 0,
+                    }).format(offer.price)}
                   </div>
-                  <div className="text-sm text-muted-foreground">
-                    ${(offer.price / offer.numberOfSessions).toFixed(2)} per session
-                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {Math.round(offer.price / offer.numberOfSessions)} EGP per session
+                  </p>
                 </div>
 
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-green-600" />
+                    <CheckCircle className="h-4 w-4 text-green-600" />
                     <span className="text-sm">{offer.numberOfSessions} training sessions</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-green-600" />
-                    <span className="text-sm">{offer.duration} month validity</span>
+                    <Clock className="h-4 w-4 text-blue-600" />
+                    <span className="text-sm">
+                      {offer.duration} month{Number.parseInt(offer.duration) > 1 ? "s" : ""} validity
+                    </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-green-600" />
-                    <span className="text-sm">Access to all equipment</span>
+                    <Users className="h-4 w-4 text-purple-600" />
+                    <span className="text-sm">Access to all group classes</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Check className="h-4 w-4 text-green-600" />
-                    <span className="text-sm">Professional coaching</span>
+                    <CreditCard className="h-4 w-4 text-orange-600" />
+                    <span className="text-sm">Flexible payment options</span>
                   </div>
-                  {offer.offerName.toLowerCase().includes("box") && (
-                    <div className="flex items-center gap-2">
-                      <Check className="h-4 w-4 text-green-600" />
-                      <span className="text-sm">Priority booking</span>
-                    </div>
-                  )}
                 </div>
 
-                <Button className="w-full" variant={index === 1 ? "default" : "outline"}>
+                <Button className="w-full" size="lg">
                   Choose {offer.offerName}
                 </Button>
               </CardContent>
@@ -175,13 +154,13 @@ export default function OffersPage() {
         <Card className="max-w-2xl mx-auto">
           <CardHeader>
             <CardTitle>Need Help Choosing?</CardTitle>
-            <CardDescription>Contact our team for personalized recommendations</CardDescription>
+            <CardDescription>Our team is here to help you find the perfect membership plan</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button variant="outline">Contact Support</Button>
-              <Button>Schedule Consultation</Button>
-            </div>
+            <p className="text-sm text-muted-foreground mb-4">
+              Contact our staff for personalized recommendations based on your fitness goals and schedule.
+            </p>
+            <Button variant="outline">Contact Us</Button>
           </CardContent>
         </Card>
       </div>
