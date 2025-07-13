@@ -6,6 +6,7 @@ import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { useClasses } from "@/contexts/classes-context"
 import { format, isToday, isFuture, isPast, parseISO, isValid } from "date-fns"
+import { useUserMoves } from "@/contexts/user-moves-context"
 
 interface SessionListProps {
   type: "today" | "upcoming" | "past"
@@ -13,6 +14,8 @@ interface SessionListProps {
 
 export function SessionList({ type }: SessionListProps) {
   const { upcomingClasses, pastClasses, loading, error } = useClasses()
+    const { submitMoves, submitting, userMoves } = useUserMoves()
+
 
   if (loading) {
     return (
@@ -68,10 +71,37 @@ export function SessionList({ type }: SessionListProps) {
 
   // Get the appropriate data source based on type
   let sessions: any[] = []
+    const getSessionDate = (dateString: string) => {
+    try {
+      const date = parseISO(dateString)
+      return isValid(date) ? date : new Date()
+    } catch {
+      return new Date()
+    }
+  }
+    const checkIfWeightsRecorded = (session) => {
+    if (!session) return false
+
+    const sessionDate = getSessionDate(session.ClassTime)
+    const sessionDateString = format(sessionDate, "yyyy-MM-dd")
+
+    // Check if any moves were recorded on the same date as this session
+    return session.Moves.some((sessionMove) =>
+      userMoves.some(
+        (userMove) =>
+          userMove.MoveName.toLowerCase() === sessionMove.MoveName.toLowerCase() &&
+          userMove.Date.startsWith(sessionDateString),
+      ),
+    )
+  }
 
   if (type === "past") {
     // Use past classes API data
     sessions = pastClasses
+    sessions.forEach(element => {
+      element.weightsRecorded=checkIfWeightsRecorded(element)
+      
+    });
   } else {
     // For today and upcoming, filter from upcoming classes
     sessions = upcomingClasses.filter((classItem) => {

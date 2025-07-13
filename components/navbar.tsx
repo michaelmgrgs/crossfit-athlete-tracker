@@ -20,7 +20,7 @@ export function Navbar() {
   const navItems = [
     { href: "/sessions", label: "Sessions" },
     { href: "/movements", label: "Movements" },
-    { href: "/offers", label: "Offers" },
+    // { href: "/offers", label: "Offers" },
   ]
 
   // Add role-specific navigation items

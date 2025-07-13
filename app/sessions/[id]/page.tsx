@@ -16,8 +16,11 @@ import { useClasses } from "@/contexts/classes-context"
 import { useUserMoves } from "@/contexts/user-moves-context"
 import { format, parseISO, isPast, isValid } from "date-fns"
 import { useToast } from "@/hooks/use-toast"
+import { useAuth } from "@/contexts/auth-context"
+
 
 export default function SessionDetailPage() {
+  const { user } = useAuth()
   const params = useParams()
   const router = useRouter()
   const sessionId = params.id as string
@@ -100,8 +103,10 @@ export default function SessionDetailPage() {
     }
 
     const sessionDate = getSessionDate(session.ClassTime)
+      const userId = user.username;
+
     const submitData = {
-      userId: "12", // In a real app, this would come from authentication
+      userId:user.username, // In a real app, this would come from authentication
       date: sessionDate.toISOString(),
       moves: movesToSubmit,
     }
@@ -235,7 +240,7 @@ export default function SessionDetailPage() {
                   {isPastSession ? "Completed" : "Upcoming"}
                 </Badge>
                 {weightsAlreadyRecorded && (
-                  <Badge variant="outline" className="bg-green-50">
+                  <Badge variant="outline" >
                     Weights Recorded
                   </Badge>
                 )}

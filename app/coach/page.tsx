@@ -155,13 +155,18 @@ export default function CoachPage() {
       const classId = Date.now()
 
       // Combine date and time into ISO string
-      const dateTimeString = `${sessionDate}T${sessionTime}:00.000Z`
+
+      const dateTimeString = `${sessionDate}T${sessionTime}`; // No 'Z'
+      const localDate = new Date(dateTimeString);
+
+      // If you need ISO format with local timezone offset:
+      const isoWithLocalOffset = localDate.toISOString();
 
       // Prepare session data for API
       const sessionData = {
         ClassId: classId,
         ClassName: sessionName,
-        ClassTime: dateTimeString, // Now properly formatted as ISO datetime
+        ClassTime: isoWithLocalOffset, // Now properly formatted as ISO datetime
         ClassDateGroup: "ALL",
         Place: location,
         Coach: user?.name ? `${user.name} ${user.family_name || ""}`.trim() : user?.username || "Unknown Coach",

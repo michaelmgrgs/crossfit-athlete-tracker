@@ -4,6 +4,8 @@ import type React from "react"
 import { createContext, useContext, useEffect, useState } from "react"
 import type { UserMove, UserMovesResponse, SubmitMovesRequest } from "@/types/api"
 import { apiClient } from "@/lib/api-client"
+import { useAuth } from "@/contexts/auth-context"
+
 
 interface UserMovesContextType {
   userMoves: UserMove[]
@@ -17,13 +19,16 @@ interface UserMovesContextType {
 const UserMovesContext = createContext<UserMovesContextType | undefined>(undefined)
 
 export function UserMovesProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth()
   const [userMoves, setUserMoves] = useState<UserMove[]>([])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   // For now, we'll use a hardcoded user ID. In a real app, this would come from authentication
-  const userId = "12"
+  const userId = user.username;
+
+
 
   const fetchUserMoves = async () => {
     try {

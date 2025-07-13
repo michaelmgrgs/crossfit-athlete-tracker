@@ -12,6 +12,8 @@ import type {
 import { useClasses } from "@/contexts/classes-context"
 import { parseISO, isValid, isWithinInterval } from "date-fns"
 import { apiClient } from "@/lib/api-client"
+import { useAuth } from "@/contexts/auth-context"
+
 
 interface SubscriptionStats {
   totalSessions: number
@@ -36,6 +38,7 @@ interface SubscriptionContextType {
 const SubscriptionContext = createContext<SubscriptionContextType | undefined>(undefined)
 
 export function SubscriptionProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth()
   const [subscription, setSubscription] = useState<UserSubscription | null>(null)
   const [attendance, setAttendance] = useState<UserAttendance[]>([])
   const [loading, setLoading] = useState(true)
@@ -43,7 +46,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   const { allClasses } = useClasses()
 
   // For now, we'll use a hardcoded user ID. In a real app, this would come from authentication
-  const userId = "12"
+  const userId = user.username;
 
   const fetchSubscription = async (): Promise<UserSubscription | null> => {
     const response = await apiClient.post<UserSubscriptionResponse>(

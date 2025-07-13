@@ -18,7 +18,7 @@ export const MobileBottomNav = () => {
     { href: "/", label: "Home", icon: Home },
     { href: "/sessions", label: "Sessions", icon: Calendar },
     { href: "/movements", label: "Movements", icon: Dumbbell },
-    { href: "/offers", label: "Offers", icon: CreditCard },
+    // { href: "/offers", label: "Offers", icon: CreditCard },
     { href: "/profile", label: "Profile", icon: User },
   ]
 
