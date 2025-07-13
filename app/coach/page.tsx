@@ -180,7 +180,7 @@ export default function CoachPage() {
       console.log("Creating session with ISO datetime:", sessionData)
 
       const response = await apiClient.post(
-        "https://v8m0ewgy58.execute-api.eu-north-1.amazonaws.com/addSession",
+        "https://v8m0ewgy58.execute-api.eu-north-1.amazonaws.com/add-session",
         sessionData,
       )
 
