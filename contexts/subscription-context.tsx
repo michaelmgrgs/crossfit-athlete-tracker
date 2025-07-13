@@ -50,7 +50,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
 
   const fetchSubscription = async (): Promise<UserSubscription | null> => {
     const response = await apiClient.post<UserSubscriptionResponse>(
-      "https://icydcsfd40.execute-api.eu-north-1.amazonaws.com/getUserSubcirption",
+      "https://icydcsfd40.execute-api.eu-north-1.amazonaws.com/get-user-subscription",
       { userId: userId },
     )
 
@@ -73,7 +73,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
 
   const fetchAttendance = async (): Promise<UserAttendance[]> => {
     const response = await apiClient.post<UserAttendanceResponse>(
-      "https://icydcsfd40.execute-api.eu-north-1.amazonaws.com/getUserAttendance",
+      "https://icydcsfd40.execute-api.eu-north-1.amazonaws.com/get-user-attendance",
       { userId: userId },
     )
 

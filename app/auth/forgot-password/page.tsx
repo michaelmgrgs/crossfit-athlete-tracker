@@ -53,7 +53,7 @@ export default function ForgotPasswordPage() {
       <div className="max-w-md w-full space-y-8">
         <div className="text-center">
           <div className="flex justify-center">
-            <div className="p-3 bg-white/10 backdrop-blur-sm rounded-full">
+            <div className="p-3 bg-white/10 text-black backdrop-blur-sm rounded-full">
               <Dumbbell className="h-12 w-12 text-white" />
             </div>
           </div>
@@ -61,7 +61,7 @@ export default function ForgotPasswordPage() {
           <p className="mt-2 text-sm text-gray-300">Enter your username and we'll send you a reset code</p>
         </div>
 
-        <Card className="bg-white/95 backdrop-blur-sm border-0 shadow-2xl">
+        <Card className="bg-white/95 text-black backdrop-blur-sm border-0 shadow-2xl">
           <form onSubmit={handleSubmit}>
             <CardHeader>
               <CardTitle className="text-gray-900">Forgot Password</CardTitle>
@@ -94,7 +94,7 @@ export default function ForgotPasswordPage() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Enter your username"
-                  className="bg-white border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                  className="bg-white text-black border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                 />
               </div>
             </CardContent>

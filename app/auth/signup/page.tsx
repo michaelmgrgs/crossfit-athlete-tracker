@@ -118,7 +118,7 @@ export default function SignUpPage() {
                   value={formData.username}
                   onChange={handleChange}
                   placeholder="Choose a username"
-                  className="bg-white border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                  className="bg-white text-black border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                 />
               </div>
 
@@ -135,7 +135,7 @@ export default function SignUpPage() {
                     value={formData.name}
                     onChange={handleChange}
                     placeholder="Your first name"
-                    className="bg-white border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                    className="bg-white text-black border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                   />
                 </div>
                 <div className="space-y-2">
@@ -150,7 +150,7 @@ export default function SignUpPage() {
                     value={formData.family_name}
                     onChange={handleChange}
                     placeholder="Your last name"
-                    className="bg-white border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                    className="bg-white text-black border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                   />
                 </div>
               </div>
@@ -167,7 +167,7 @@ export default function SignUpPage() {
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="your.email@example.com"
-                  className="bg-white border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                  className="bg-white text-black border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                 />
               </div>
 
@@ -182,7 +182,7 @@ export default function SignUpPage() {
                   required
                   value={formData.birthdate}
                   onChange={handleChange}
-                  className="bg-white border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                  className="bg-white text-black border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                 />
               </div>
 
@@ -215,7 +215,7 @@ export default function SignUpPage() {
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="Create a strong password"
-                  className="bg-white border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                  className="bg-white text-black border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                 />
               </div>
 
@@ -231,7 +231,7 @@ export default function SignUpPage() {
                   value={formData.confirmPassword}
                   onChange={handleChange}
                   placeholder="Confirm your password"
-                  className="bg-white border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                  className="bg-white text-black border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                 />
               </div>
             </CardContent>

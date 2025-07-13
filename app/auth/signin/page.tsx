@@ -92,7 +92,7 @@ export default function SignInPage() {
                   value={formData.username}
                   onChange={handleChange}
                   placeholder="Enter your username"
-                  className="bg-white border-gray-300 focus:border-blue-500 focus:ring-blue-500"
+                  className="bg-white text-black border-gray-300 focus:border-blue-500 focus:ring-blue-500"
                 />
               </div>
 
@@ -109,7 +109,7 @@ export default function SignInPage() {
                     value={formData.password}
                     onChange={handleChange}
                     placeholder="Enter your password"
-                    className="bg-white border-gray-300 focus:border-blue-500 focus:ring-blue-500 pr-10"
+                    className="bg-white text-black border-gray-300 focus:border-blue-500 focus:ring-blue-500 pr-10"
                   />
                   <Button
                     type="button"
